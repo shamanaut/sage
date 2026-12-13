@@ -51,6 +51,10 @@ test('sitting is logged, counted and written to the practice log', async () => {
   assert.match(logMd, /cast the I Ching: 24 Return → 2 The Receptive/);
   const lg = await j('/api/log');
   assert.strictEqual(lg.body.recent.length, 2);
+  const day = Object.values(lg.body.stats.days)[0];
+  assert.strictEqual(day.castings.length, 1);
+  assert.strictEqual(day.castings[0].number, 24);
+  assert.deepStrictEqual(day.readings, []);
 });
 
 test('push sign-up and static files', async () => {

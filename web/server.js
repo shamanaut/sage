@@ -83,9 +83,13 @@ function stats() {
   const today = N.localDate(), days = {};
   for (const l of db.log) {
     const d = N.localDate(new Date(l.at));
-    const x = days[d] || (days[d] = { sat: 0, minutes: 0, consulted: 0 });
+    const x = days[d] || (days[d] = { sat: 0, minutes: 0, consulted: 0, readings: [], castings: [] });
     if (l.type === 'sit') { x.sat++; x.minutes += l.minutes || 0; } else x.consulted++;
   }
+  // what was read or cast each day, so the calendar can open it
+  const day = d => days[d] || (days[d] = { sat: 0, minutes: 0, consulted: 0, readings: [], castings: [] });
+  for (const r of db.readings) day(r.date).readings.push({ id: r.id, title: r.title, track: r.track, tradition: r.traditionLabel });
+  for (const c of db.iching) day(N.localDate(new Date(c.at))).castings.push({ id: c.id, number: c.reading.primary.number, name: c.reading.primary.english, char: c.reading.primary.char, question: c.question });
   let streak = 0;
   for (let i = 0; ; i++) {
     const d = N.localDate(new Date(Date.now() - i * 864e5));

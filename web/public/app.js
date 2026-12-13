@@ -112,6 +112,20 @@ async function showReading(id, isToday) {
   $('#talk').onclick = () => { $('textarea', chat).focus(); chat.scrollIntoView({ behavior: 'smooth' }); };
 }
 
+/* ---------- opening ---------- */
+// A mostly empty page: the ensō draws itself, then three ways in.
+function opening() {
+  document.body.classList.add('bare');
+  view.innerHTML = `<div class="opening">
+    <svg class="draw" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1000" d="M71 26c-8-6-19-8-29-4-14 6-21 22-16 37 5 14 21 22 36 18 12-3 20-14 21-26 0-6-2-12-6-16"/></svg>
+    <div class="ways">
+      <a href="#today" data-go="contemplative">contemplative</a>
+      <a href="#today" data-go="philosophy">philosophical</a>
+      <a href="#iching">casting</a>
+    </div></div>`;
+  view.querySelectorAll('[data-go]').forEach(a => a.onclick = () => { track = a.dataset.go; localStorage.setItem('sage.track', track); });
+}
+
 /* ---------- path ---------- */
 async function pathView() {
   view.innerHTML = '';
@@ -269,23 +283,44 @@ async function sit(minutes, focus, readingId, intervals = false) {
 }
 
 /* ---------- log ---------- */
+let logWeeksBack = 0;   // the calendar shows twelve weeks; ‹ and › move it by twelve
+const shortTitle = (t, n = 34) => { t = String(t || ''); if (t.length <= n) return t; const cut = t.slice(0, n); return cut.slice(0, cut.lastIndexOf(' ') > 12 ? cut.lastIndexOf(' ') : n) + '…'; };
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 async function logView() {
   const { stats, recent } = await api('log');
   const today = new Date(); today.setHours(12);
+  const end = new Date(today); end.setDate(end.getDate() - 7 * 12 * logWeeksBack + (logWeeksBack ? 6 - ((today.getDay() + 6) % 7) : 0));
   // twelve weeks, Monday first
-  const first = new Date(today); first.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 7 * 11);
+  const first = new Date(end); first.setDate(end.getDate() - ((end.getDay() + 6) % 7) - 7 * 11);
   const cells = [];
-  for (let d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
-    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, x = stats.days[k];
-    cells.push(`<span class="${x && x.sat ? 's' : x && x.consulted ? 'c' : ''} ${d.toDateString() === today.toDateString() ? 't' : ''}" title="${k}${x ? ` · ${x.sat} sitting${x.sat === 1 ? '' : 's'}, ${x.minutes} min, ${x.consulted} consulted` : ''}"></span>`);
+  for (let d = new Date(first); d <= end; d.setDate(d.getDate() + 1)) {
+    const k = isoDay(d), x = stats.days[k], has = x && (x.readings.length || x.castings.length);
+    cells.push(`<button type="button" data-day="${k}" class="${x && x.sat ? 's' : x && (x.consulted || has) ? 'c' : ''} ${k === isoDay(today) ? 't' : ''}" title="${k}" aria-label="${k}"></button>`);
   }
+  const oldest = Object.keys(stats.days).sort()[0];
+  const range = `${first.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
   const line = l => l.type === 'sit' ? `sat ${l.minutes} min${l.notes ? ` · <em>${esc(l.notes)}</em>` : ''}` : l.type === 'reading' ? 'opened a reading' : l.type === 'iching' ? 'cast the I Ching' : esc(l.type);
   view.innerHTML = `<p class="meta">practice</p><h1>Log</h1>
     <div class="nums"><div><b>${stats.streak}</b><span>day streak</span></div><div><b>${stats.month.sittings}</b><span>sittings this month</span></div><div><b>${stats.month.minutes}</b><span>minutes</span></div></div>
+    <div class="calnav"><button class="plain" id="older" ${oldest && oldest < isoDay(first) ? '' : 'disabled'} aria-label="older">‹</button><span class="small quiet">${range}</span><button class="plain" id="newer" ${logWeeksBack ? '' : 'disabled'} aria-label="newer">›</button></div>
     <div class="cal">${cells.join('')}</div>
-    <p class="hint" style="text-align:center">● sat &nbsp; ○ consulted Sage &nbsp; twelve weeks, Monday first</p>
+    <p class="hint" style="text-align:center">● sat &nbsp; ○ consulted Sage &nbsp; tap a day to see it</p>
     <p class="quiet small" style="text-align:center">${stats.total.readings} readings opened · ${stats.total.sittings} sittings · ${stats.total.castings} castings</p>
+    <div id="dayinfo"></div>
     <ul class="list" style="margin-top:2.6rem">${recent.map(l => `<li><span class="when">${esc(new Date(l.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span><span class="t">${line(l)}</span></li>`).join('')}</ul>`;
+  $('#older').onclick = () => { logWeeksBack++; logView(); };
+  $('#newer').onclick = () => { logWeeksBack = Math.max(0, logWeeksBack - 1); logView(); };
+  const showDay = k => {
+    view.querySelectorAll('[data-day]').forEach(b => b.classList.toggle('sel', b.dataset.day === k));
+    const x = stats.days[k], box = $('#dayinfo');
+    const items = x ? [
+      ...x.readings.map(r => `<li><a href="#reading/${r.id}"><span class="when">${esc(r.track === 'philosophy' ? 'study' : r.tradition || 'reading')}</span><span class="t">${esc(shortTitle(r.title))}</span></a></li>`),
+      ...x.castings.map(c => `<li><a href="#iching/${c.id}"><span class="when">i ching</span><span class="t">${c.char} ${c.number}. ${esc(c.name)}</span>${c.question ? `<span class="f">${esc(shortTitle(c.question, 48))}</span>` : ''}</a></li>`),
+    ] : [];
+    box.innerHTML = `<p class="meta" style="text-align:center;margin-top:1.6rem">${esc(fmtDate(k))}${x && x.sat ? ` · sat ${x.minutes} min` : ''}</p>
+      ${items.length ? `<ul class="list">${items.join('')}</ul>` : '<p class="quiet small" style="text-align:center">Nothing read or cast this day.</p>'}`;
+  };
+  view.querySelectorAll('[data-day]').forEach(b => b.onclick = () => showDay(b.dataset.day));
 }
 
 /* ---------- settings ---------- */
@@ -347,7 +382,8 @@ async function enablePush() {
 
 /* ---------- routing ---------- */
 async function route() {
-  const [v, arg] = (location.hash.slice(1) || 'today').split('/');
+  const [v, arg] = (location.hash.slice(1) || 'opening').split('/');
+  document.body.classList.remove('bare');
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (v === 'reading' ? 'path' : v)));
   window.scrollTo(0, 0);
   try {
@@ -357,6 +393,7 @@ async function route() {
     else if (v === 'sit') await sitView(arg);
     else if (v === 'log') await logView();
     else if (v === 'settings') await settingsView();
+    else if (v === 'opening') opening();
     else await today();
   } catch (e) { view.innerHTML = `<div class="empty">${ENSO}${errBox(e)}<p class="quiet small">Is Sage running on HAL?</p></div>`; }
 }

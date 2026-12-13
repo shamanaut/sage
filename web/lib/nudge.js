@@ -54,7 +54,7 @@ function compose(db, reading, proposal) {
     body = reading ? `Focus: ${reading.focus}` : "Today's reading is ready when you are.";
   }
   if (proposal) body += ` · A plan for the coming days waits for your thoughts.`;
-  return { title, body, url: '/', tag: 'sage-daily' };
+  return { title, body, url: '/#today', tag: 'sage-daily' };
 }
 
 function startNudges({ store, curriculum, log }) {
