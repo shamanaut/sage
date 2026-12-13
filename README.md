@@ -47,7 +47,7 @@ Then open **https://hals-mac-mini.tail100c35.ts.net:8447**. In **Settings (⋯)*
 
 1. Add your Claude API key (kept in the Keychain).
 2. Check the vault path. The default is an Obsidian iCloud vault named **Sage**: `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Sage`. HAL must be signed in to iCloud Drive for the notes to reach your other devices.
-3. Set the research vault path for the philosophers track.
+3. The philosophers track writes to `Sage Studies/` in your MEMENTO vault by default; change it in Settings if you prefer.
 4. Set the nudge time. On the iPhone or iPad: Safari → Share → **Add to Home Screen**, open Sage from there, then **Settings → turn on notifications on this device**. A webhook (n8n, ntfy) can receive the nudges too.
 
 Ports (from `shamanaut/hal-registry`): local **4753** (`SAGE_PORT`), Tailscale **:8447**. Sage listens only on 127.0.0.1, and refuses changes from pages of other sites.

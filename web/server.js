@@ -28,7 +28,7 @@ const db = store.db;
 const HOME = os.homedir();
 db.settings = {
   vaultPath: path.join(HOME, 'Library', 'Mobile Documents', 'iCloud~md~obsidian', 'Documents', 'Sage'),
-  philosophyVaultPath: '',
+  philosophyVaultPath: path.join(HOME, 'Library', 'Mobile Documents', 'iCloud~md~obsidian', 'Documents', 'MEMENTO'),
   philosophyFolder: 'Sage Studies',
   philosophyInterests: '',
   nudges: true,
