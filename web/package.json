@@ -1,0 +1,15 @@
+{
+  "name": "sage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sage: daily contemplative and philosophical readings, an I Ching, a sitting timer and a practice log, written to an Obsidian vault.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.13.0",
+    "web-push": "4.0.0"
+  }
+}

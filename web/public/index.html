@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sage">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/app.css">
+<title>Sage</title>
+</head>
+<body>
+<header class="top">
+  <a href="#today" class="mark" aria-label="Sage"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M71 26c-8-6-19-8-29-4-14 6-21 22-16 37 5 14 21 22 36 18 12-3 20-14 21-26 0-6-2-12-6-16"/></svg><span>Sage</span></a>
+  <nav>
+    <a href="#today" data-v="today">today</a>
+    <a href="#path" data-v="path">path</a>
+    <a href="#iching" data-v="iching">i ching</a>
+    <a href="#sit" data-v="sit">sit</a>
+    <a href="#log" data-v="log">log</a>
+    <a href="#settings" data-v="settings" aria-label="Settings">⋯</a>
+  </nav>
+</header>
+<main id="view"></main>
+<script src="/md.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
