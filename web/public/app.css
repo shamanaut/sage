@@ -91,6 +91,10 @@ label { display: block; font-size: .78rem; letter-spacing: .1em; text-transform:
 .sitting .phrase { font-size: 1.5rem; max-width: 26rem; line-height: 1.4; margin-top: 2rem; }
 .sitting .time { margin-top: 2.4rem; color: var(--faint); font-size: .9rem; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
 .sitting .enso { animation: breathe 8s ease-in-out infinite; }
+.ring { width: min(15rem, 62vw); height: min(15rem, 62vw); transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-linecap: round; }
+.ring .track { stroke: var(--line); stroke-width: .6; }
+.ring .ink { stroke: var(--ink); stroke-width: 3.2; transition: stroke-dashoffset .6s linear; }
 .sitting button { margin-top: 3rem; }
 .mins { display: flex; justify-content: center; gap: .7rem; flex-wrap: wrap; margin: 1.8rem 0; }
 .mins button.on { border-color: var(--ink); background: var(--wash); }

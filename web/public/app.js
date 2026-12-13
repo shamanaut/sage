@@ -196,13 +196,14 @@ async function showCasting(id, fresh) {
 
 /* ---------- sitting ---------- */
 let audio = null;
-function bell(at = 0) {
+/** A bowl. The minor bell is smaller, higher and softer, for the intervals. */
+function bell(at = 0, minor = false) {
   if (!audio) return;
-  const t0 = audio.currentTime + at, out = audio.createGain();
-  out.gain.value = 0.32; out.connect(audio.destination);
-  for (const [ratio, amp, decay] of [[1, 1, 7], [2.76, .45, 4.5], [5.4, .22, 2.6], [8.93, .1, 1.4], [1.006, .5, 8]]) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = 196 * ratio; o.type = 'sine';
+  const t0 = audio.currentTime + at, out = audio.createGain(), len = minor ? 0.55 : 1, base = minor ? 330 : 196;
+  out.gain.value = minor ? 0.13 : 0.32; out.connect(audio.destination);
+  for (const [ratio, amp, d] of [[1, 1, 7], [2.76, .45, 4.5], [5.4, .22, 2.6], [8.93, .1, 1.4], [1.006, .5, 8]]) {
+    const o = audio.createOscillator(), g = audio.createGain(), decay = d * len;
+    o.frequency.value = base * ratio; o.type = 'sine';
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(amp, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
     o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + decay + 0.1);
   }
@@ -216,6 +217,7 @@ async function sitView(readingId) {
   const choices = [5, 10, 15, 20, 25, 30, 45, 60];
   view.innerHTML = `<p class="meta">sit</p><h1>${focus ? esc(focus) : 'Sit'}</h1>
     <div class="mins">${choices.map(n => `<button data-m="${n}" class="${n === minutes ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <label class="check" style="justify-content:center"><input id="intervals" type="checkbox" ${localStorage.getItem('sage.intervals') === '1' ? 'checked' : ''}> five soft bells along the way</label>
     <div class="actions"><button id="begin">begin</button></div>
     <h2 style="margin-top:4rem">Or note a sitting</h2>
     <label>minutes</label><input id="mm" type="number" min="1" max="600" inputmode="numeric" placeholder="20">
@@ -226,20 +228,26 @@ async function sitView(readingId) {
     const m = Number($('#mm').value); if (!m) return toast('How many minutes?');
     await api('sit', { body: { minutes: m, notes: $('#mnotes') ? $('#mnotes').value : '', readingId } }); toast('Noted.'); $('#mm').value = ''; if ($('#mnotes')) $('#mnotes').value = '';
   };
-  $('#begin').onclick = () => sit(minutes, focus, readingId);
+  $('#intervals').onchange = e => localStorage.setItem('sage.intervals', e.target.checked ? '1' : '0');
+  $('#begin').onclick = () => sit(minutes, focus, readingId, $('#intervals').checked);
 }
-async function sit(minutes, focus, readingId) {
+// The ensō draws itself as the sitting goes on and closes at the bell.
+const RING = '<svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="44"/><circle class="ink" cx="50" cy="50" r="44" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000"/></svg>';
+async function sit(minutes, focus, readingId, intervals = false) {
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   await audio.resume();
   let lock = null; try { lock = await navigator.wakeLock?.request('screen'); } catch { }
   const el = document.createElement('div'); el.className = 'sitting';
-  el.innerHTML = `${ENSO}${focus ? `<div class="phrase">${esc(focus)}</div>` : ''}<div class="time"></div><button class="plain">end</button>`;
+  el.innerHTML = `${RING}${focus ? `<div class="phrase">${esc(focus)}</div>` : ''}<div class="time"></div><button class="plain">end</button>`;
   document.body.appendChild(el);
-  const start = Date.now(), total = minutes * 60000, timeEl = $('.time', el);
+  const start = Date.now(), total = minutes * 60000, timeEl = $('.time', el), ink = $('.ink', el);
   bell(0.3);
-  let finished = false;
+  let finished = false, rung = 0;
   const tick = () => {
-    const left = Math.max(0, total - (Date.now() - start));
+    const left = Math.max(0, total - (Date.now() - start)), done = 1 - left / total;
+    ink.setAttribute('stroke-dashoffset', String(Math.round(1000 * (1 - done))));
+    // five minor bells, evenly spaced: at 1/6 … 5/6 of the sitting
+    if (intervals && rung < 5 && done >= (rung + 1) / 6) { rung++; bell(0, true); }
     timeEl.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
     if (!left && !finished) { finished = true; bell(0); bell(2.4); bell(4.8); end(true); }
   };
@@ -249,7 +257,7 @@ async function sit(minutes, focus, readingId) {
     const sat = Math.round((Date.now() - start) / 60000);
     try { lock && lock.release(); } catch { }
     const showNotes = S && S.settings.showSitNotes;
-    el.innerHTML = `${ENSO}<p class="phrase">${complete ? 'The bell.' : 'Ended.'}</p><p class="quiet">${sat} minute${sat === 1 ? '' : 's'}</p>
+    el.innerHTML = `${complete ? RING.replace('stroke-dashoffset="1000"', 'stroke-dashoffset="0"') : ENSO}<p class="phrase">${complete ? 'The bell.' : 'Ended.'}</p><p class="quiet">${sat} minute${sat === 1 ? '' : 's'}</p>
       ${showNotes ? '<textarea placeholder="a note, if you like" rows="2" style="max-width:24rem"></textarea>' : ''}
       <div class="actions">${sat >= 1 ? '<button id="keep">log it</button>' : ''}<button class="plain" id="close">close</button></div>`;
     const close = () => { el.remove(); route(); };
